@@ -282,16 +282,7 @@ export function detectVerticalDetails(r: any): {
  * Transforma un registro de la tabla Restaurant de ubicame.cc a la estructura oficial Lugar
  * GARANTIZANDO que siempre tenga latitud y longitud válidas
  */
-export interface SubscriptionSnapshot {
-  plan?: string;
-  status?: string;
-  amount?: number;
-  startsAt?: string | Date | null;
-  expiresAt?: string | Date | null;
-  approvedAt?: string | Date | null;
-}
-
-export function mapRestaurantToLugar(r: any, latestSubscription?: SubscriptionSnapshot): Lugar {
+export function mapRestaurantToLugar(r: any): Lugar {
   const { prov, city, parish, sector } = parseTerritoryFromRestaurant(r);
   const { tipo, icono, es_servicio, vertical } = detectVerticalDetails(r);
 
@@ -319,19 +310,16 @@ export function mapRestaurantToLugar(r: any, latestSubscription?: SubscriptionSn
   const isSuspended = Boolean(r.isSuspended);
   const publicVisible = r.publicVisible !== false;
 
-  // Regla definitiva de vencimiento:
+  // Regla definitiva de vencimiento (fuente única: Restaurant.trialEndsAt):
+  // - Los demos nunca se marcan vencidos.
   // - isSuspended = true siempre marca suspendido/vencido.
-  // - Si NO es suspendido, solo se marca vencida cuando su última suscripción con
-  //   status = 'APPROVED' tiene amount > 0 y expiresAt ya pasó.
-  //   (Sin fila, amount = 0 / cortesía, o fecha futura => ficha normal y botón activo).
-  const expiresAtIso = latestSubscription?.expiresAt
-    ? new Date(latestSubscription.expiresAt).toISOString()
-    : undefined;
-  const subAmount = latestSubscription?.amount !== undefined ? Number(latestSubscription.amount) : 0;
-  const isPaidApproved = latestSubscription?.status === 'APPROVED' && subAmount > 0;
-  const isExpiredByDate =
-    isPaidApproved && expiresAtIso ? new Date(expiresAtIso).getTime() < Date.now() : false;
-  const isExpired = isSuspended || isExpiredByDate;
+  // - Si trialEndsAt está presente: vencida solo si trialEndsAt ya pasó.
+  // - Si trialEndsAt está vacío y el plan es PRO o ELITE: cuenta como vencida.
+  const trialEndsAtIso = r.trialEndsAt ? new Date(r.trialEndsAt).toISOString() : undefined;
+  const planUpper = String(r.plan || r.subscriptionPlan || '').toUpperCase().trim();
+  const isPaidPlanWithoutDate = !trialEndsAtIso && (planUpper === 'PRO' || planUpper === 'ELITE');
+  const isExpiredByDate = trialEndsAtIso ? new Date(trialEndsAtIso).getTime() < Date.now() : false;
+  const isExpired = !isDemo && (isSuspended || isExpiredByDate || isPaidPlanWithoutDate);
 
   // Validación estricta de WhatsApp (593 + 9 dígitos que inicien en 9)
   const rawPhone = (r.whatsapp || r.contactNumbers || '').trim();
@@ -393,8 +381,8 @@ export function mapRestaurantToLugar(r: any, latestSubscription?: SubscriptionSn
     suspendido: isSuspended,
     motivo_suspension: r.suspendedReason || undefined,
     suscripcion_vencida: isExpired,
-    suscripcion_expira_en: expiresAtIso,
-    suscripcion_plan: latestSubscription?.plan || undefined,
+    suscripcion_expira_en: trialEndsAtIso,
+    suscripcion_plan: planUpper || undefined,
   };
 }
 
@@ -412,32 +400,9 @@ export async function fetchUbicameCcBusinesses(): Promise<Lugar[]> {
   });
 
   try {
-    // Incluir también negocios suspendidos para marcarlos como vencidos/suspendidos en el directorio
+    // Incluir también negocios suspendidos para marcarlos como vencidos/suspendidos en el directorio.
+    // La única fuente de vencimiento es Restaurant.trialEndsAt (y plan PRO/ELITE sin fecha).
     const res = await pool.query('SELECT * FROM "Restaurant" ORDER BY "createdAt" DESC');
-
-    // Obtener la última suscripción aprobada ('APPROVED') por restaurante desde ManualSubscriptionPayment
-    const subscriptionsByRestaurantId = new Map<string, SubscriptionSnapshot>();
-    try {
-      const sRes = await pool.query(`
-        SELECT DISTINCT ON ("restaurantId")
-          "restaurantId", plan, status, amount, "startsAt", "expiresAt", "approvedAt"
-        FROM "ManualSubscriptionPayment"
-        WHERE status = 'APPROVED'
-        ORDER BY "restaurantId", COALESCE("approvedAt", "expiresAt", "startsAt") DESC
-      `);
-      for (const s of sRes.rows) {
-        subscriptionsByRestaurantId.set(s.restaurantId, {
-          plan: s.plan || undefined,
-          status: s.status || undefined,
-          amount: s.amount !== null && s.amount !== undefined ? Number(s.amount) : 0,
-          startsAt: s.startsAt || null,
-          expiresAt: s.expiresAt || null,
-          approvedAt: s.approvedAt || null,
-        });
-      }
-    } catch (sErr: any) {
-      console.warn('⚠️ [ubicameSync] No se pudo consultar "ManualSubscriptionPayment" en ubicame.cc:', sErr.message);
-    }
 
     // Obtener campañas activas de BusinessCampaign en ubicame.cc
     const campaignsByRestaurantId = new Map<string, CampanaLugar[]>();
@@ -480,8 +445,7 @@ export async function fetchUbicameCcBusinesses(): Promise<Lugar[]> {
     const updatePromises: Promise<any>[] = [];
 
     for (const r of res.rows) {
-      const latestSub = subscriptionsByRestaurantId.get(r.id);
-      const lugar = mapRestaurantToLugar(r, latestSub);
+      const lugar = mapRestaurantToLugar(r);
       const restCampaigns = campaignsByRestaurantId.get(r.id) || [];
       lugar.campanas = restCampaigns;
       lugar.tiene_promo = restCampaigns.length > 0;

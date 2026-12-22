@@ -1075,9 +1075,15 @@ export const MobileOneHandedView: React.FC<MobileOneHandedViewProps> = ({
                             <span>{isDemo ? 'Demo' : 'WhatsApp'}</span>
                           </a>
                         ) : (
-                          <div className="py-2 px-2 rounded-xl text-[10px] text-slate-500 bg-slate-900 border border-slate-800 flex items-center justify-center">
-                            {isDemo ? 'Demo' : place.whatsapp_invalido ? 'Inválido' : 'Sin WhatsApp'}
-                          </div>
+                          <button
+                            type="button"
+                            disabled
+                            onClick={(e) => e.stopPropagation()}
+                            className="py-2 px-1.5 rounded-xl text-[10px] text-slate-400 bg-slate-900 border border-slate-700/80 flex items-center justify-center cursor-not-allowed leading-tight text-center"
+                            title={isDemo ? 'Perfil de demostración sin WhatsApp comercial' : 'Número de WhatsApp no disponible'}
+                          >
+                            {isDemo ? 'Demo' : 'WhatsApp no disponible'}
+                          </button>
                         )}
 
                         {/* Navegación GPS (Google Maps) */}

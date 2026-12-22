@@ -256,10 +256,10 @@ export const PlaceCard: React.FC<PlaceCardProps> = ({ place, onSelect, onViewOnM
             <button
               type="button"
               disabled
-              className="col-span-1 sm:flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-[11px] font-bold bg-slate-900 text-amber-400/70 border border-amber-500/30 cursor-not-allowed"
-              title="Número de WhatsApp inválido, pendiente de corrección"
+              className="col-span-1 sm:flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-[11px] font-bold bg-slate-900 text-slate-400 border border-slate-700/80 cursor-not-allowed"
+              title="Número de WhatsApp no disponible o inválido"
             >
-              <span>WhatsApp inválido</span>
+              <span>WhatsApp no disponible</span>
             </button>
           ) : null}
 

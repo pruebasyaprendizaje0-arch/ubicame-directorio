@@ -12,6 +12,7 @@ import {
 import fs from 'fs';
 import path from 'path';
 import { fetchUbicameCcBusinesses } from '@/lib/ubicameSync';
+import { normalizeEcuadorWhatsApp, isFrankWhatsApp } from '@/lib/phone';
 
 let cachedUbicameBusinesses: { data: Lugar[]; timestamp: number } | null = null;
 const UBICAME_CACHE_TTL_MS = 5000; // 5 segundos de caché en memoria para sincronización en tiempo real
@@ -220,6 +221,29 @@ function normalizeText(text?: string | null): string {
   if (filters?.solo_promos) {
     results = results.filter(p => p.tiene_promo || (p.campanas && p.campanas.length > 0));
   }
+
+  // Normalizar WhatsApp en la respuesta pública (/api/places) para no devolver
+  // números con cero extra (ej. 5930979204601 -> 593979204601) ni números inválidos
+  results = results.map(place => {
+    const rawWa = (place.whatsapp || '').trim();
+    if (!rawWa) return place;
+    const check = normalizeEcuadorWhatsApp(rawWa);
+    const isFrank = check.isFrankNumber || isFrankWhatsApp(rawWa);
+    if (check.valid && check.normalized) {
+      return {
+        ...place,
+        whatsapp: place.es_demo && isFrank ? undefined : check.normalized,
+        whatsapp_invalido: false,
+        whatsapp_es_frank: isFrank,
+      };
+    }
+    return {
+      ...place,
+      whatsapp: undefined,
+      whatsapp_invalido: true,
+      whatsapp_es_frank: isFrank,
+    };
+  });
 
   // Cálculo de distancia si se solicitó "Cerca de mí" con coordenadas del usuario
   const hasUserCoords =

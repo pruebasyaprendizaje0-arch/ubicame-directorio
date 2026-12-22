@@ -33,9 +33,9 @@ export interface Lugar {
   public_visible?: boolean;      // Restaurant.publicVisible
   suspendido?: boolean;          // Restaurant.isSuspended
   motivo_suspension?: string;    // Restaurant.suspendedReason
-  suscripcion_vencida?: boolean; // isSuspended || expiresAt de última suscripción aprobada < ahora
-  suscripcion_expira_en?: string; // ManualSubscriptionPayment.expiresAt
-  suscripcion_plan?: string;     // ManualSubscriptionPayment.plan
+  suscripcion_vencida?: boolean; // !es_demo && (isSuspended || trialEndsAt pasado || plan PRO/ELITE sin fecha)
+  suscripcion_expira_en?: string; // Restaurant.trialEndsAt
+  suscripcion_plan?: string;     // Restaurant.plan / subscriptionPlan
   whatsapp_invalido?: boolean;   // true si el número guardado no cumple formato 5939XXXXXXXX
   whatsapp_es_frank?: boolean;   // true si coincide con el número de respaldo de Frank
 }
