@@ -5,6 +5,7 @@ import { Lugar } from '@/types/lugar';
 import { formatDistance } from '@/lib/geo';
 import { getPlaceActionConfig } from '@/lib/placeActions';
 import { getCategoryStyle, getCategoryCoverBanner } from '@/lib/categoryStyles';
+import { getSafeWhatsAppUrl } from '@/lib/phone';
 import {
   MapPin,
   MessageCircle,
@@ -27,8 +28,10 @@ interface PlaceCardProps {
 }
 
 export const PlaceCard: React.FC<PlaceCardProps> = ({ place, onSelect, onViewOnMap }) => {
-  const isP1 = place.prioridad === 1 || place.origen === 'ubicame_cc';
-  const isVerified = place.prioridad === 2;
+  const isDemo = Boolean(place.es_demo);
+  const isExpired = Boolean(place.suscripcion_vencida || place.suspendido);
+  const isP1 = !isDemo && !isExpired && (place.prioridad === 1 || place.origen === 'ubicame_cc');
+  const isVerified = !isDemo && !isExpired && place.prioridad === 2;
   const category = getCategoryStyle(place);
   const coverBanner = getCategoryCoverBanner(place);
 
@@ -37,7 +40,7 @@ export const PlaceCard: React.FC<PlaceCardProps> = ({ place, onSelect, onViewOnM
     : `/icons/${place.icono}`;
 
   const googleMapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${place.latitud},${place.longitud}`;
-  const whatsappUrl = place.whatsapp ? `https://wa.me/${place.whatsapp.replace(/\+/g, '')}` : undefined;
+  const whatsappUrl = getSafeWhatsAppUrl(place);
 
   const actionConfig = getPlaceActionConfig(place);
 
@@ -84,7 +87,15 @@ export const PlaceCard: React.FC<PlaceCardProps> = ({ place, onSelect, onViewOnM
 
         {/* Badges on top of cover */}
         <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5 flex-wrap">
-          {isP1 ? (
+          {isExpired ? (
+            <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-rose-950/90 border border-rose-500/60 text-rose-300 shadow-md">
+              {place.suspendido ? 'Suspendido' : 'Suscripción vencida'}
+            </span>
+          ) : isDemo ? (
+            <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-slate-900/90 border border-slate-500/60 text-slate-200 shadow-md">
+              Demo
+            </span>
+          ) : isP1 ? (
             <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 shadow-md flex items-center gap-1">
               <Sparkles size={10} className="fill-slate-950" />
               <span>ubicame.cc</span>
@@ -195,7 +206,16 @@ export const PlaceCard: React.FC<PlaceCardProps> = ({ place, onSelect, onViewOnM
 
         {/* Action Buttons Row */}
         <div className="grid grid-cols-2 sm:flex sm:items-center gap-1.5 pt-2.5 border-t border-slate-800/80">
-          {place.url_perfil && (
+          {place.url_perfil && isExpired ? (
+            <button
+              type="button"
+              disabled
+              className="col-span-1 sm:flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-xs font-bold bg-rose-950/50 text-rose-300/80 border border-rose-500/40 cursor-not-allowed opacity-80 truncate"
+              title="Suscripción vencida o suspendida en ubicame.cc"
+            >
+              <span className="truncate">{place.suspendido ? 'Suspendido' : 'Vencido'}</span>
+            </button>
+          ) : place.url_perfil ? (
             <a
               href={place.url_perfil}
               target="_blank"
@@ -206,19 +226,42 @@ export const PlaceCard: React.FC<PlaceCardProps> = ({ place, onSelect, onViewOnM
               <span className="truncate">{actionConfig.label}</span>
               <ExternalLink size={12} className="stroke-[2.5] shrink-0" />
             </a>
-          )}
+          ) : null}
 
-          {whatsappUrl && (
+          {whatsappUrl ? (
             <a
               href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="col-span-1 sm:flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-xs font-bold bg-emerald-600 text-white shadow-md shadow-emerald-950/40 hover:bg-emerald-500 active:scale-95 transition-all"
+              className={`col-span-1 sm:flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-xs font-bold shadow-md active:scale-95 transition-all ${
+                isDemo
+                  ? 'bg-slate-700 text-slate-200 border border-slate-500/60 hover:bg-slate-600'
+                  : 'bg-emerald-600 text-white shadow-emerald-950/40 hover:bg-emerald-500'
+              }`}
+              title={isDemo ? 'Perfil de demostración' : 'Escribir por WhatsApp'}
             >
               <MessageCircle size={14} />
-              <span>WhatsApp</span>
+              <span>{isDemo ? 'Demo' : 'WhatsApp'}</span>
             </a>
-          )}
+          ) : isDemo ? (
+            <button
+              type="button"
+              disabled
+              className="col-span-1 sm:flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-[11px] font-bold bg-slate-900 text-slate-500 border border-slate-700/80 cursor-not-allowed"
+              title="Perfil de demostración sin WhatsApp comercial"
+            >
+              <span>Sin contacto (Demo)</span>
+            </button>
+          ) : place.whatsapp_invalido ? (
+            <button
+              type="button"
+              disabled
+              className="col-span-1 sm:flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-[11px] font-bold bg-slate-900 text-amber-400/70 border border-amber-500/30 cursor-not-allowed"
+              title="Número de WhatsApp inválido, pendiente de corrección"
+            >
+              <span>WhatsApp inválido</span>
+            </button>
+          ) : null}
 
           {onViewOnMap && (
             <button

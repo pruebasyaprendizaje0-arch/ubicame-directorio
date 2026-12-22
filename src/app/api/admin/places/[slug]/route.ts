@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getLugarBySlug, updateLugar, deleteLugar } from '@/services/placesService';
+import { normalizeEcuadorWhatsApp } from '@/lib/phone';
 
 export const runtime = 'nodejs';
 
@@ -34,6 +35,18 @@ export async function PUT(
   try {
     const { slug } = await params;
     const body = await request.json();
+
+    // Validación estricta de WhatsApp si se envía en la actualización
+    if (body.whatsapp !== undefined && body.whatsapp !== null && String(body.whatsapp).trim().length > 0) {
+      const phoneCheck = normalizeEcuadorWhatsApp(String(body.whatsapp));
+      if (!phoneCheck.valid) {
+        return NextResponse.json(
+          { success: false, error: phoneCheck.errorMessage || 'Número de WhatsApp inválido (formato requerido: 5939XXXXXXXX).' },
+          { status: 400 }
+        );
+      }
+      body.whatsapp = phoneCheck.normalized;
+    }
 
     const updated = await updateLugar(slug, body);
 

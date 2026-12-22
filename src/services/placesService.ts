@@ -127,29 +127,36 @@ export async function getLugares(filters?: PlaceFilters): Promise<Lugar[]> {
       const map = new Map<string, Lugar>();
       results.forEach(p => map.set(p.id_slug, p));
       liveUbicame.forEach(u => {
-        if (u.estado === 'activo') {
-          const existing = map.get(u.id_slug);
-          if (existing) {
-            // Unir dando prioridad estricta a las coordenadas satelitales y ediciones locales
-            map.set(u.id_slug, {
-              ...u,
-              ...existing,
-              latitud: existing.latitud !== undefined && !isNaN(existing.latitud) ? existing.latitud : u.latitud,
-              longitud: existing.longitud !== undefined && !isNaN(existing.longitud) ? existing.longitud : u.longitud,
-              foto_url: existing.foto_url || u.foto_url,
-              descripcion: existing.descripcion || u.descripcion,
-              email_propietario: existing.email_propietario || u.email_propietario,
-              nombre_propietario: existing.nombre_propietario || u.nombre_propietario,
-              campanas: u.campanas && u.campanas.length > 0 ? u.campanas : existing.campanas,
-              tiene_promo: u.tiene_promo !== undefined ? u.tiene_promo : existing.tiene_promo,
-              campana_destacada: u.campana_destacada || existing.campana_destacada,
-            });
-          } else {
-            map.set(u.id_slug, u);
-          }
+        const existing = map.get(u.id_slug);
+
+        // Si en ubicame.cc no es visible públicamente, ocultarlo del listado público
+        if (u.public_visible === false) {
+          if (existing) map.delete(u.id_slug);
+          return;
+        }
+
+        if (existing) {
+          // Datos vivos de ubicame.cc (vertical, tipo, demo, vencimiento, whatsapp) mandan;
+          // se preservan coordenadas satelitales y ediciones locales de propietario/foto.
+          map.set(u.id_slug, {
+            ...existing,
+            ...u,
+            latitud: existing.latitud !== undefined && !isNaN(existing.latitud) ? existing.latitud : u.latitud,
+            longitud: existing.longitud !== undefined && !isNaN(existing.longitud) ? existing.longitud : u.longitud,
+            exactitud_gps: existing.exactitud_gps || u.exactitud_gps,
+            foto_url: existing.foto_url || u.foto_url,
+            descripcion: existing.descripcion || u.descripcion,
+            email_propietario: existing.email_propietario || u.email_propietario,
+            nombre_propietario: existing.nombre_propietario || u.nombre_propietario,
+            campanas: u.campanas && u.campanas.length > 0 ? u.campanas : existing.campanas,
+            tiene_promo: u.tiene_promo !== undefined ? u.tiene_promo : existing.tiene_promo,
+            campana_destacada: u.campana_destacada || existing.campana_destacada,
+          });
+        } else if (u.estado === 'activo' || u.suscripcion_vencida || u.suspendido) {
+          map.set(u.id_slug, u);
         }
       });
-      results = Array.from(map.values());
+      results = Array.from(map.values()).filter(p => p.public_visible !== false);
     }
   } catch (e) {
     // Continuar con los lugares locales

@@ -26,6 +26,18 @@ export interface Lugar {
   campanas?: CampanaLugar[];
   tiene_promo?: boolean;
   campana_destacada?: CampanaLugar;
+  // Campos de sincronización y estado real desde ubicame.cc
+  business_type?: string;        // Restaurant.businessType (enum)
+  vertical?: string;             // Vertical canónica guardada (menuqr, catalogo, servicios, citas, reservas)
+  es_demo?: boolean;             // Restaurant.isDemo
+  public_visible?: boolean;      // Restaurant.publicVisible
+  suspendido?: boolean;          // Restaurant.isSuspended
+  motivo_suspension?: string;    // Restaurant.suspendedReason
+  suscripcion_vencida?: boolean; // isSuspended || expiresAt de última suscripción aprobada < ahora
+  suscripcion_expira_en?: string; // ManualSubscriptionPayment.expiresAt
+  suscripcion_plan?: string;     // ManualSubscriptionPayment.plan
+  whatsapp_invalido?: boolean;   // true si el número guardado no cumple formato 5939XXXXXXXX
+  whatsapp_es_frank?: boolean;   // true si coincide con el número de respaldo de Frank
 }
 
 export interface CampanaLugar {

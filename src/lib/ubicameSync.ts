@@ -3,6 +3,8 @@ import { Pool } from 'pg';
 import fs from 'fs';
 import path from 'path';
 import { getCoordinatesForPlace, inferProvinceAndCanton } from '@/lib/geo';
+import { normalizeEcuadorWhatsApp, isFrankWhatsApp } from '@/lib/phone';
+import { previewDuplicateMatches, DuplicatePreviewItem } from '@/lib/placeMatcher';
 
 /**
  * Cadena de conexión para la base de datos de ubicame.cc
@@ -92,8 +94,9 @@ export function detectVerticalDetails(r: any): {
   icono: string;
   es_servicio: boolean;
   verticalLabel: string;
+  vertical: string;
 } {
-  const bType = (r.businessType || '').toUpperCase();
+  const bType = (r.businessType || '').toUpperCase().trim();
   const spec = (r.specialty || '').toLowerCase();
   const rawName = (r.name || '').trim();
   const nameLower = rawName.toLowerCase();
@@ -105,36 +108,130 @@ export function detectVerticalDetails(r: any): {
   if (r.customLabels) {
     try {
       const parsed = typeof r.customLabels === 'string' ? JSON.parse(r.customLabels) : r.customLabels;
-      customVertical = (parsed.vertical || '').toLowerCase();
-      customSubType = (parsed.businessSubType || '').toUpperCase();
+      customVertical = (parsed.vertical || '').toLowerCase().trim();
+      customSubType = (parsed.businessSubType || '').toUpperCase().trim();
     } catch (e) {}
   }
 
-  // 1. Hospedaje & Cabañas (reservas.ubicame.cc)
+  const gastronomyResult = {
+    tipo: 'Gastronomía',
+    icono: spec.includes('café') || spec.includes('cafe') || nameLower.includes('cafeteria') ? 'cafeteria.svg' : 'restaurante.svg',
+    es_servicio: false,
+    verticalLabel: 'MenuQR Pro (menuqr.ubicame.cc)',
+    vertical: 'menuqr',
+  };
+
+  const retailResult = {
+    tipo: 'Comercio & Catálogo',
+    icono: nameLower.includes('liquor') || spec.includes('licor') ? 'bar.svg' : 'supermercado.svg',
+    es_servicio: false,
+    verticalLabel: 'Catálogo E-Commerce (catalogo.ubicame.cc)',
+    vertical: 'catalogo',
+  };
+
+  const serviceResult = {
+    tipo: 'Servicios Técnicos',
+    icono: 'servicio.svg',
+    es_servicio: true,
+    verticalLabel: 'Servicios Técnicos (servicios.ubicame.cc)',
+    vertical: 'servicios',
+  };
+
+  const appointmentsResult = {
+    tipo: 'Citas & Salud / Belleza',
+    icono: 'salud.svg',
+    es_servicio: true,
+    verticalLabel: 'Agenda de Citas & Turnos (citas.ubicame.cc)',
+    vertical: 'citas',
+  };
+
+  const bookingResult = {
+    tipo: 'Hospedaje & Cabañas',
+    icono: 'hotel.svg',
+    es_servicio: false,
+    verticalLabel: 'Hospedaje & Cabañas (reservas.ubicame.cc)',
+    vertical: 'reservas',
+  };
+
+  // 1. PRIORIDAD ABSOLUTA: Vertical guardada en customLabels / businessType enum de ubicame.cc
+  // Nunca adivinar por el nombre cuando la vertical ya viene guardada (ej. Cabaña D' Rocío es restaurante).
   if (
     customVertical === 'reservas' ||
     customSubType === 'RESERVAS' ||
+    bType === 'RESERVAS' ||
+    bType === 'BOOKING' ||
+    bType === 'HOSPITALITY' ||
+    bType === 'LODGING' ||
+    bType === 'HOTEL' ||
+    bType === 'HOSPEDAJE'
+  ) {
+    return bookingResult;
+  }
+
+  if (
+    customVertical === 'citas' ||
+    customSubType === 'CITAS' ||
+    bType === 'CITAS' ||
+    bType === 'APPOINTMENTS' ||
+    bType === 'HEALTH' ||
+    bType === 'SALUD' ||
+    bType === 'BEAUTY'
+  ) {
+    return appointmentsResult;
+  }
+
+  if (
+    customVertical === 'servicios' ||
+    customSubType === 'SERVICIOS' ||
+    bType === 'SERVICES' ||
+    bType === 'SERVICIOS' ||
+    bType === 'TECHNICAL'
+  ) {
+    return serviceResult;
+  }
+
+  if (
+    bType === 'RETAIL' ||
+    bType === 'CATALOGO' ||
+    bType === 'ECOMMERCE' ||
+    bType === 'STORE' ||
+    bType === 'SHOP' ||
+    customVertical === 'catalogo' ||
+    customVertical === 'ctalo' ||
+    customSubType === 'RETAIL'
+  ) {
+    return retailResult;
+  }
+
+  if (
+    bType === 'RESTAURANT' ||
+    bType === 'RESTAURANTE' ||
+    bType === 'MENUQR' ||
+    bType === 'FOOD' ||
+    bType === 'GASTRONOMIA' ||
+    bType === 'CAFE' ||
+    bType === 'BAR' ||
+    customVertical === 'menuqr' ||
+    customVertical === 'restaurante' ||
+    customVertical === 'gastronomia' ||
+    customSubType === 'RESTAURANT'
+  ) {
+    return gastronomyResult;
+  }
+
+  // 2. Solo si NO hay businessType ni vertical guardada, usar heurística por nombre/descripción
+  if (
     nameLower.includes('hostal') ||
     nameLower.includes('hotel') ||
     nameLower.includes('lodge') ||
-    nameLower.includes('cabaña') ||
-    nameLower.includes('cabana') ||
     nameLower.includes('glamping') ||
     descLower.includes('hospedaje') ||
     descLower.includes('habitacion')
   ) {
-    return {
-      tipo: 'Hospedaje & Cabañas',
-      icono: 'hotel.svg',
-      es_servicio: false,
-      verticalLabel: 'Hospedaje & Cabañas (reservas.ubicame.cc)',
-    };
+    return bookingResult;
   }
 
-  // 2. Agenda de Citas & Turnos (citas.ubicame.cc)
   if (
-    customVertical === 'citas' ||
-    customSubType === 'CITAS' ||
     nameLower.includes('clinica') ||
     nameLower.includes('clínica') ||
     nameLower.includes('dentista') ||
@@ -149,41 +246,22 @@ export function detectVerticalDetails(r: any): {
     spec.includes('salud') ||
     descLower.includes('citas')
   ) {
-    return {
-      tipo: 'Citas & Salud / Belleza',
-      icono: 'salud.svg',
-      es_servicio: true,
-      verticalLabel: 'Agenda de Citas & Turnos (citas.ubicame.cc)',
-    };
+    return appointmentsResult;
   }
 
-  // 3. Servicios Técnicos (servicios.ubicame.cc)
   if (
-    customVertical === 'servicios' ||
-    customSubType === 'SERVICIOS' ||
     nameLower.includes('plomer') ||
     nameLower.includes('electric') ||
     nameLower.includes('cerraj') ||
     nameLower.includes('tecnico') ||
     nameLower.includes('técnico') ||
     nameLower.includes('reparac') ||
-    nameLower.includes('mantenimiento') ||
-    (bType === 'SERVICES' && !nameLower.includes('hostal'))
+    nameLower.includes('mantenimiento')
   ) {
-    return {
-      tipo: 'Servicios Técnicos',
-      icono: 'servicio.svg',
-      es_servicio: true,
-      verticalLabel: 'Servicios Técnicos (servicios.ubicame.cc)',
-    };
+    return serviceResult;
   }
 
-  // 4. Catálogo E-Commerce (catalogo.ubicame.cc)
   if (
-    bType === 'RETAIL' ||
-    customVertical === 'catalogo' ||
-    customVertical === 'ctalo' ||
-    customSubType === 'RETAIL' ||
     nameLower.includes('liquor') ||
     nameLower.includes('licor') ||
     nameLower.includes('boutique') ||
@@ -194,30 +272,28 @@ export function detectVerticalDetails(r: any): {
     spec.includes('licores') ||
     spec.includes('artículos')
   ) {
-    return {
-      tipo: 'Comercio & Catálogo',
-      icono: nameLower.includes('liquor') || spec.includes('licor') ? 'bar.svg' : 'supermercado.svg',
-      es_servicio: false,
-      verticalLabel: 'Catálogo E-Commerce (catalogo.ubicame.cc)',
-    };
+    return retailResult;
   }
 
-  // 5. MenuQR Pro (menuqr.ubicame.cc) - Predeterminado gastronómico
-  return {
-    tipo: 'Gastronomía',
-    icono: spec.includes('café') || spec.includes('cafe') || nameLower.includes('cafeteria') ? 'cafeteria.svg' : 'restaurante.svg',
-    es_servicio: false,
-    verticalLabel: 'MenuQR Pro (menuqr.ubicame.cc)',
-  };
+  return gastronomyResult;
 }
 
 /**
  * Transforma un registro de la tabla Restaurant de ubicame.cc a la estructura oficial Lugar
  * GARANTIZANDO que siempre tenga latitud y longitud válidas
  */
-export function mapRestaurantToLugar(r: any): Lugar {
+export interface SubscriptionSnapshot {
+  plan?: string;
+  status?: string;
+  amount?: number;
+  startsAt?: string | Date | null;
+  expiresAt?: string | Date | null;
+  approvedAt?: string | Date | null;
+}
+
+export function mapRestaurantToLugar(r: any, latestSubscription?: SubscriptionSnapshot): Lugar {
   const { prov, city, parish, sector } = parseTerritoryFromRestaurant(r);
-  const { tipo, icono, es_servicio } = detectVerticalDetails(r);
+  const { tipo, icono, es_servicio, vertical } = detectVerticalDetails(r);
 
   const rawName = (r.name || '').trim();
   let formattedName = rawName.replace(/\s+/g, ' ');
@@ -239,11 +315,42 @@ export function mapRestaurantToLugar(r: any): Lugar {
     r.slug
   );
 
-  const phone = (r.whatsapp || r.contactNumbers || '').replace(/[^0-9]/g, '');
+  const isDemo = Boolean(r.isDemo);
+  const isSuspended = Boolean(r.isSuspended);
+  const publicVisible = r.publicVisible !== false;
+
+  // Regla definitiva de vencimiento:
+  // - isSuspended = true siempre marca suspendido/vencido.
+  // - Si NO es suspendido, solo se marca vencida cuando su última suscripción con
+  //   status = 'APPROVED' tiene amount > 0 y expiresAt ya pasó.
+  //   (Sin fila, amount = 0 / cortesía, o fecha futura => ficha normal y botón activo).
+  const expiresAtIso = latestSubscription?.expiresAt
+    ? new Date(latestSubscription.expiresAt).toISOString()
+    : undefined;
+  const subAmount = latestSubscription?.amount !== undefined ? Number(latestSubscription.amount) : 0;
+  const isPaidApproved = latestSubscription?.status === 'APPROVED' && subAmount > 0;
+  const isExpiredByDate =
+    isPaidApproved && expiresAtIso ? new Date(expiresAtIso).getTime() < Date.now() : false;
+  const isExpired = isSuspended || isExpiredByDate;
+
+  // Validación estricta de WhatsApp (593 + 9 dígitos que inicien en 9)
+  const rawPhone = (r.whatsapp || r.contactNumbers || '').trim();
+  const phoneValidation = normalizeEcuadorWhatsApp(rawPhone);
+  const isFrank = phoneValidation.isFrankNumber || isFrankWhatsApp(rawPhone);
+  const hasRawPhone = rawPhone.replace(/\D/g, '').length > 0;
+  const whatsappInvalid = hasRawPhone && !phoneValidation.valid;
+
+  // En perfiles demo, nunca exponer el número de Frank como si fuera contacto comercial del negocio
+  const safeWhatsapp =
+    phoneValidation.valid && phoneValidation.normalized && !(isDemo && isFrank)
+      ? phoneValidation.normalized
+      : undefined;
 
   let desc = r.description;
   if (!desc) {
-    if (formattedName === 'Clínica Santa Lucía') {
+    if (isDemo) {
+      desc = `Perfil de demostración de ${formattedName} en ${sector}, ${prov}.`;
+    } else if (formattedName === 'Clínica Santa Lucía') {
       desc = 'Atención médica general y servicios de salud para residentes y visitantes en Montañita y la Ruta del Spondylus. Agenda de citas y consultas.';
     } else if (formattedName === 'Hostal Roses') {
       desc = 'Hospedaje acogedor y confortable en Montañita con WiFi de alta velocidad, parqueadero gratuito, piscina y pet friendly. Reservas directas.';
@@ -270,19 +377,24 @@ export function mapRestaurantToLugar(r: any): Lugar {
     longitud: coords.lng,
     es_referencia: false,
     es_servicio,
-    prioridad: 1, // ★ Máxima prioridad por ser cliente de ubicame.cc
+    prioridad: isDemo ? 3 : 1, // Demos NO llevan prioridad 1 ni sello de cliente oficial
     origen: 'ubicame_cc',
-    whatsapp: phone
-      ? phone.startsWith('593')
-        ? phone
-        : phone.startsWith('0')
-        ? '593' + phone.substring(1)
-        : '593' + phone
-      : undefined,
+    whatsapp: safeWhatsapp,
+    whatsapp_invalido: whatsappInvalid,
+    whatsapp_es_frank: isFrank,
     url_perfil: `https://ubicame.cc/${r.slug}`,
-    estado: r.isSuspended ? 'pendiente' : 'activo',
+    estado: !publicVisible || isSuspended ? 'pendiente' : 'activo',
     descripcion: desc,
     foto_url: r.coverUrl || r.bannerUrl || r.imageUrl || r.logoUrl || (r.slug === 'gitana' ? 'https://lh3.googleusercontent.com/grass-cs/AABkmLdzW8bg1HYlFnCye4q9VTgl9t29GaMcP5HCFyvzqhKmLGRjUVTEF1Bt-xrk5rewvyqvBB6eRQVBGQQYBEaE7Zhm1_EqhUQc09Ohg2N8nV5he6m6mW47hU-XYpqmFvHFrXqHXv2r=w413-h240-k-no' : undefined),
+    business_type: r.businessType || undefined,
+    vertical,
+    es_demo: isDemo,
+    public_visible: publicVisible,
+    suspendido: isSuspended,
+    motivo_suspension: r.suspendedReason || undefined,
+    suscripcion_vencida: isExpired,
+    suscripcion_expira_en: expiresAtIso,
+    suscripcion_plan: latestSubscription?.plan || undefined,
   };
 }
 
@@ -300,8 +412,33 @@ export async function fetchUbicameCcBusinesses(): Promise<Lugar[]> {
   });
 
   try {
-    const res = await pool.query('SELECT * FROM "Restaurant" WHERE "isSuspended" = false ORDER BY "createdAt" DESC');
-    
+    // Incluir también negocios suspendidos para marcarlos como vencidos/suspendidos en el directorio
+    const res = await pool.query('SELECT * FROM "Restaurant" ORDER BY "createdAt" DESC');
+
+    // Obtener la última suscripción aprobada ('APPROVED') por restaurante desde ManualSubscriptionPayment
+    const subscriptionsByRestaurantId = new Map<string, SubscriptionSnapshot>();
+    try {
+      const sRes = await pool.query(`
+        SELECT DISTINCT ON ("restaurantId")
+          "restaurantId", plan, status, amount, "startsAt", "expiresAt", "approvedAt"
+        FROM "ManualSubscriptionPayment"
+        WHERE status = 'APPROVED'
+        ORDER BY "restaurantId", COALESCE("approvedAt", "expiresAt", "startsAt") DESC
+      `);
+      for (const s of sRes.rows) {
+        subscriptionsByRestaurantId.set(s.restaurantId, {
+          plan: s.plan || undefined,
+          status: s.status || undefined,
+          amount: s.amount !== null && s.amount !== undefined ? Number(s.amount) : 0,
+          startsAt: s.startsAt || null,
+          expiresAt: s.expiresAt || null,
+          approvedAt: s.approvedAt || null,
+        });
+      }
+    } catch (sErr: any) {
+      console.warn('⚠️ [ubicameSync] No se pudo consultar "ManualSubscriptionPayment" en ubicame.cc:', sErr.message);
+    }
+
     // Obtener campañas activas de BusinessCampaign en ubicame.cc
     const campaignsByRestaurantId = new Map<string, CampanaLugar[]>();
     try {
@@ -343,7 +480,8 @@ export async function fetchUbicameCcBusinesses(): Promise<Lugar[]> {
     const updatePromises: Promise<any>[] = [];
 
     for (const r of res.rows) {
-      const lugar = mapRestaurantToLugar(r);
+      const latestSub = subscriptionsByRestaurantId.get(r.id);
+      const lugar = mapRestaurantToLugar(r, latestSub);
       const restCampaigns = campaignsByRestaurantId.get(r.id) || [];
       lugar.campanas = restCampaigns;
       lugar.tiene_promo = restCampaigns.length > 0;
@@ -391,6 +529,56 @@ export async function fetchUbicameCcBusinesses(): Promise<Lugar[]> {
 }
 
 /**
+ * Registra qué campos fueron sobrescritos por el sync de ubicame.cc respecto
+ * a la ficha existente en el directorio, para poder auditar si una edición
+ * manual hecha desde el panel fue reemplazada.
+ */
+const OVERWRITE_TRACKED_FIELDS: (keyof Lugar)[] = [
+  'nombre',
+  'tipo',
+  'icono',
+  'vertical',
+  'business_type',
+  'es_servicio',
+  'es_demo',
+  'public_visible',
+  'suspendido',
+  'motivo_suspension',
+  'suscripcion_vencida',
+  'suscripcion_expira_en',
+  'suscripcion_plan',
+  'whatsapp',
+  'whatsapp_invalido',
+  'whatsapp_es_frank',
+  'url_perfil',
+  'estado',
+  'prioridad',
+  'provincia',
+  'ciudad',
+  'parroquia',
+  'zona',
+  'comuna',
+];
+
+function collectOverwrittenFields(existing: Lugar, incoming: Lugar): { field: string; before: unknown; after: unknown }[] {
+  const changes: { field: string; before: unknown; after: unknown }[] = [];
+  for (const field of OVERWRITE_TRACKED_FIELDS) {
+    const before = existing[field];
+    const after = incoming[field];
+    if (before !== undefined && before !== after) {
+      changes.push({ field, before, after });
+    }
+  }
+  return changes;
+}
+
+function logOverwrittenFields(slug: string, changes: { field: string; before: unknown; after: unknown }[]) {
+  if (changes.length === 0) return;
+  const summary = changes.map(c => `${c.field}: ${JSON.stringify(c.before)} -> ${JSON.stringify(c.after)}`).join(' | ');
+  console.info(`[ubicameSync] Campos sobrescritos en "${slug}": ${summary}`);
+}
+
+/**
  * Persiste los negocios en el archivo JSON local de forma no bloqueante
  */
 function persistLugaresToJsonAsync(newUbicameLugares: Lugar[]) {
@@ -413,8 +601,9 @@ function persistLugaresToJsonAsync(newUbicameLugares: Lugar[]) {
           !isNaN(existing.longitud);
 
         const merged: Lugar = {
-          ...u,
           ...existing,
+          ...u,
+          // Preservar coordenadas satelitales y ediciones de propietario locales
           latitud: hasExistingValidCoords ? existing.latitud : u.latitud,
           longitud: hasExistingValidCoords ? existing.longitud : u.longitud,
           exactitud_gps: existing.exactitud_gps || u.exactitud_gps,
@@ -431,11 +620,18 @@ function persistLugaresToJsonAsync(newUbicameLugares: Lugar[]) {
         if (
           existing.latitud !== merged.latitud ||
           existing.longitud !== merged.longitud ||
+          existing.tipo !== merged.tipo ||
+          existing.vertical !== merged.vertical ||
+          existing.es_demo !== merged.es_demo ||
+          existing.suscripcion_vencida !== merged.suscripcion_vencida ||
+          existing.suspendido !== merged.suspendido ||
           existing.whatsapp !== merged.whatsapp ||
+          existing.whatsapp_invalido !== merged.whatsapp_invalido ||
           existing.url_perfil !== merged.url_perfil ||
           existing.tiene_promo !== merged.tiene_promo ||
           JSON.stringify(existing.campanas) !== JSON.stringify(merged.campanas)
         ) {
+          logOverwrittenFields(u.id_slug, collectOverwrittenFields(existing, merged));
           currentLugares[idx] = merged;
           hasChanges = true;
         }
@@ -464,6 +660,7 @@ export async function syncUbicameCcWithDirectory(): Promise<{
   success: boolean;
   syncedCount: number;
   totalLugares: number;
+  duplicatePreviews: DuplicatePreviewItem[];
   businesses: { nombre: string; vertical: string; lat: number; lng: number }[];
 }> {
   const businesses = await fetchUbicameCcBusinesses();
@@ -479,6 +676,9 @@ export async function syncUbicameCcWithDirectory(): Promise<{
     console.error('Error leyendo lugares.json:', e);
   }
 
+  // Vista previa SIN unir ni borrar duplicados todavía
+  const duplicatePreviews = previewDuplicateMatches(currentLugares, businesses);
+
   if (businesses.length > 0) {
     for (const b of businesses) {
       const idx = currentLugares.findIndex(l => l.id_slug === b.id_slug);
@@ -490,13 +690,15 @@ export async function syncUbicameCcWithDirectory(): Promise<{
           existing.longitud !== undefined &&
           !isNaN(existing.longitud);
 
-        currentLugares[idx] = {
-          ...b,
+        const merged: Lugar = {
           ...existing,
+          ...b,
           latitud: hasExistingValidCoords ? existing.latitud : b.latitud,
           longitud: hasExistingValidCoords ? existing.longitud : b.longitud,
           exactitud_gps: existing.exactitud_gps || b.exactitud_gps,
         };
+        logOverwrittenFields(b.id_slug, collectOverwrittenFields(existing, merged));
+        currentLugares[idx] = merged;
       } else {
         currentLugares.unshift(b);
       }
@@ -518,6 +720,7 @@ export async function syncUbicameCcWithDirectory(): Promise<{
     success: true,
     syncedCount: businesses.length,
     totalLugares: currentLugares.length,
+    duplicatePreviews,
     businesses: businesses.map(b => ({
       nombre: b.nombre,
       vertical: b.tipo,

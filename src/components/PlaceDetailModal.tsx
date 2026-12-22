@@ -25,6 +25,7 @@ import { Lugar } from '@/types/lugar';
 import { formatDistance } from '@/lib/geo';
 import { getPlaceActionConfig } from '@/lib/placeActions';
 import { getCategoryStyle, getCategoryCoverBanner } from '@/lib/categoryStyles';
+import { getSafeWhatsAppUrl } from '@/lib/phone';
 import { EditBannerModal } from '@/components/EditBannerModal';
 
 interface PlaceDetailModalProps {
@@ -85,15 +86,15 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
   if (!place) return null;
   const activePlace = currentPlace || place;
 
-  const isUbicameClient = activePlace.prioridad === 1 || activePlace.origen === 'ubicame_cc';
-  const isVerified = activePlace.prioridad === 2;
+  const isDemo = Boolean(activePlace.es_demo);
+  const isExpired = Boolean(activePlace.suscripcion_vencida || activePlace.suspendido);
+  const isUbicameClient = !isDemo && !isExpired && (activePlace.prioridad === 1 || activePlace.origen === 'ubicame_cc');
+  const isVerified = !isDemo && !isExpired && activePlace.prioridad === 2;
   const category = getCategoryStyle(activePlace);
   const coverBannerUrl = getCategoryCoverBanner(activePlace);
 
   const googleMapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${activePlace.latitud},${activePlace.longitud}`;
-  const whatsappUrl = activePlace.whatsapp
-    ? `https://wa.me/${activePlace.whatsapp.replace(/\+/g, '')}`
-    : undefined;
+  const whatsappUrl = getSafeWhatsAppUrl(activePlace);
 
   const actionConfig = getPlaceActionConfig(activePlace);
 
@@ -166,7 +167,15 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
 
           {/* Insignia Superior Izquierda */}
           <div className="absolute top-3 left-3 z-30 flex items-center gap-1.5 flex-wrap">
-            {isUbicameClient ? (
+            {isExpired ? (
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-rose-950/90 border border-rose-500/60 text-rose-300 shadow-lg backdrop-blur-md">
+                <span>{activePlace.suspendido ? 'Cuenta Suspendida' : 'Suscripción Vencida'}</span>
+              </span>
+            ) : isDemo ? (
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-slate-900/90 border border-slate-500/60 text-slate-200 shadow-lg backdrop-blur-md">
+                <span>Perfil de Demostración</span>
+              </span>
+            ) : isUbicameClient ? (
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 shadow-lg backdrop-blur-md">
                 <Sparkles size={12} className="text-slate-950 fill-current" />
                 <span>Cliente Oficial ubicame.cc</span>
@@ -435,9 +444,32 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
             </div>
           </div>
 
+          {/* Aviso de suscripción vencida / demo */}
+          {isExpired && (
+            <div className="p-3 rounded-2xl bg-rose-950/40 border border-rose-500/40 text-rose-200 text-xs font-medium">
+              {activePlace.suspendido
+                ? `Este negocio se encuentra suspendido en ubicame.cc${activePlace.motivo_suspension ? `: ${activePlace.motivo_suspension}` : '.'}`
+                : 'La suscripción de este negocio en ubicame.cc ha vencido. El enlace principal está desactivado.'}
+            </div>
+          )}
+          {!isExpired && isDemo && (
+            <div className="p-3 rounded-2xl bg-slate-900/90 border border-slate-600/50 text-slate-300 text-xs font-medium">
+              Perfil de demostración: la información y precios pueden ser referenciales. No representa un cliente oficial activo.
+            </div>
+          )}
+
           {/* Botones de Acción */}
           <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 pt-2 border-t border-slate-800">
-            {place.url_perfil && (
+            {place.url_perfil && isExpired ? (
+              <button
+                type="button"
+                disabled
+                className="col-span-2 sm:flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-3.5 rounded-xl text-xs font-bold bg-rose-950/50 text-rose-300/80 border border-rose-500/40 cursor-not-allowed opacity-80"
+                title="Suscripción vencida o suspendida en ubicame.cc"
+              >
+                <span>{activePlace.suspendido ? 'Cuenta Suspendida' : 'Suscripción Vencida'}</span>
+              </button>
+            ) : place.url_perfil ? (
               <a
                 href={place.url_perfil}
                 target="_blank"
@@ -448,19 +480,41 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
                 <span>{actionConfig.detailLabel}</span>
                 <ExternalLink size={13} className="stroke-[2.5]" />
               </a>
-            )}
+            ) : null}
 
-            {whatsappUrl && (
+            {whatsappUrl ? (
               <a
                 href={whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="col-span-1 sm:flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-500 shadow-md shadow-emerald-950/40 active:scale-95 transition-all"
+                className={`col-span-1 sm:flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs font-bold shadow-md active:scale-95 transition-all ${
+                  isDemo
+                    ? 'bg-slate-700 text-slate-200 border border-slate-500/60 hover:bg-slate-600'
+                    : 'bg-emerald-600 text-white hover:bg-emerald-500 shadow-emerald-950/40'
+                }`}
               >
                 <MessageCircle size={15} />
-                <span>WhatsApp</span>
+                <span>{isDemo ? 'WhatsApp (Demo)' : 'WhatsApp'}</span>
               </a>
-            )}
+            ) : isDemo ? (
+              <button
+                type="button"
+                disabled
+                className="col-span-1 sm:flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs font-bold bg-slate-900 text-slate-500 border border-slate-700/80 cursor-not-allowed"
+                title="Perfil de demostración sin WhatsApp comercial"
+              >
+                <span>Perfil Demo</span>
+              </button>
+            ) : activePlace.whatsapp_invalido ? (
+              <button
+                type="button"
+                disabled
+                className="col-span-1 sm:flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs font-bold bg-slate-900 text-amber-400/70 border border-amber-500/30 cursor-not-allowed"
+                title="Número de WhatsApp inválido, pendiente de corrección"
+              >
+                <span>WhatsApp inválido</span>
+              </button>
+            ) : null}
 
             <a
               href={googleMapsUrl}

@@ -6,6 +6,7 @@ import { PlaceCard } from '@/components/PlaceCard';
 import { formatDistance } from '@/lib/geo';
 import { getPlaceActionConfig } from '@/lib/placeActions';
 import { getCategoryStyle, getCategoryCoverBanner } from '@/lib/categoryStyles';
+import { getSafeWhatsAppUrl } from '@/lib/phone';
 import {
   Search,
   X,
@@ -858,8 +859,10 @@ export const MobileOneHandedView: React.FC<MobileOneHandedViewProps> = ({
             >
               {places.map((place, idx) => {
                 const isSelected = selectedPlace?.id_slug === place.id_slug || activeIndex === idx;
-                const isP1 = place.prioridad === 1 || place.origen === 'ubicame_cc';
-                const isVerified = place.prioridad === 2;
+                const isDemo = Boolean(place.es_demo);
+                const isExpired = Boolean(place.suscripcion_vencida || place.suspendido);
+                const isP1 = !isDemo && !isExpired && (place.prioridad === 1 || place.origen === 'ubicame_cc');
+                const isVerified = !isDemo && !isExpired && place.prioridad === 2;
                 const category = getCategoryStyle(place);
                 const coverBanner = getCategoryCoverBanner(place);
                 const actionConfig = getPlaceActionConfig(place);
@@ -870,9 +873,7 @@ export const MobileOneHandedView: React.FC<MobileOneHandedViewProps> = ({
                     : `/icons/${place.icono}`;
 
                 const googleMapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${place.latitud},${place.longitud}`;
-                const whatsappUrl = place.whatsapp
-                  ? `https://wa.me/${place.whatsapp.replace(/\+/g, '')}`
-                  : undefined;
+                const whatsappUrl = getSafeWhatsAppUrl(place);
 
                 return (
                   <div
@@ -912,12 +913,20 @@ export const MobileOneHandedView: React.FC<MobileOneHandedViewProps> = ({
 
                       {/* Insignias sobre la foto */}
                       <div className="absolute top-2 left-2 flex items-center gap-1">
-                        {isP1 && (
+                        {isExpired ? (
+                          <span className="text-[9px] font-black px-1.5 py-0.5 rounded-full bg-rose-950/90 border border-rose-500/60 text-rose-300 shadow">
+                            {place.suspendido ? 'Suspendido' : 'Vencido'}
+                          </span>
+                        ) : isDemo ? (
+                          <span className="text-[9px] font-black px-1.5 py-0.5 rounded-full bg-slate-900/90 border border-slate-500/60 text-slate-200 shadow">
+                            Demo
+                          </span>
+                        ) : isP1 ? (
                           <span className="text-[9px] font-black px-1.5 py-0.5 rounded-full bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 shadow flex items-center gap-0.5">
                             <Sparkles size={9} className="fill-slate-950" />
                             <span>ubicame.cc</span>
                           </span>
-                        )}
+                        ) : null}
                         {place.tiene_promo && (
                           <span className="text-[8.5px] font-black px-1.5 py-0.5 rounded-full bg-gradient-to-r from-orange-500 to-rose-600 text-white shadow flex items-center gap-0.5 animate-pulse">
                             <Flame size={8} className="fill-white" />
@@ -1014,7 +1023,16 @@ export const MobileOneHandedView: React.FC<MobileOneHandedViewProps> = ({
                       {/* Fila de Botones de Acción al alcance inmediato del pulgar */}
                       <div className="grid grid-cols-3 gap-1.5 mt-2.5 pt-2 border-t border-slate-800/80">
                         {/* Acción según Rubro (Menú, Catálogo, Cotizar, etc.) */}
-                        {place.url_perfil ? (
+                        {place.url_perfil && isExpired ? (
+                          <button
+                            type="button"
+                            disabled
+                            onClick={(e) => e.stopPropagation()}
+                            className="py-2 px-2 rounded-xl text-[10.5px] font-bold bg-rose-950/50 text-rose-300/80 border border-rose-500/40 flex items-center justify-center cursor-not-allowed opacity-80 truncate"
+                          >
+                            <span className="truncate">{place.suspendido ? 'Suspendido' : 'Vencido'}</span>
+                          </button>
+                        ) : place.url_perfil ? (
                           <a
                             href={place.url_perfil}
                             target="_blank"
@@ -1047,14 +1065,18 @@ export const MobileOneHandedView: React.FC<MobileOneHandedViewProps> = ({
                             target="_blank"
                             rel="noopener noreferrer"
                             onClick={(e) => e.stopPropagation()}
-                            className="py-2 px-2 rounded-xl text-[11px] font-bold bg-emerald-600 text-white shadow-md shadow-emerald-950/50 flex items-center justify-center gap-1 active:scale-95 transition-all"
+                            className={`py-2 px-2 rounded-xl text-[11px] font-bold shadow-md flex items-center justify-center gap-1 active:scale-95 transition-all ${
+                              isDemo
+                                ? 'bg-slate-700 text-slate-200 border border-slate-500/60'
+                                : 'bg-emerald-600 text-white shadow-emerald-950/50'
+                            }`}
                           >
                             <MessageCircle size={13} />
-                            <span>WhatsApp</span>
+                            <span>{isDemo ? 'Demo' : 'WhatsApp'}</span>
                           </a>
                         ) : (
                           <div className="py-2 px-2 rounded-xl text-[10px] text-slate-500 bg-slate-900 border border-slate-800 flex items-center justify-center">
-                            Sin WhatsApp
+                            {isDemo ? 'Demo' : place.whatsapp_invalido ? 'Inválido' : 'Sin WhatsApp'}
                           </div>
                         )}
 

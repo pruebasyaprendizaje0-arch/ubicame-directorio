@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createLugar } from '@/services/placesService';
 import { Lugar } from '@/types/lugar';
 import { findNearestTownOrComuna } from '@/lib/geo';
+import { normalizeEcuadorWhatsApp } from '@/lib/phone';
 
 export const runtime = 'nodejs';
 
@@ -140,6 +141,19 @@ export async function POST(request: NextRequest) {
       desc += ` | Cuenta Google: ${verifiedName || ''} <${verifiedEmail}> (Verificada)`;
     }
 
+    // Validación estricta de WhatsApp (593 + 9 dígitos que inicien en 9)
+    let normalizedWhatsapp: string | undefined = undefined;
+    if (whatsapp && typeof whatsapp === 'string' && whatsapp.trim().length > 0) {
+      const phoneCheck = normalizeEcuadorWhatsApp(whatsapp);
+      if (!phoneCheck.valid) {
+        return NextResponse.json(
+          { ok: false, error: phoneCheck.errorMessage || 'Número de WhatsApp inválido (formato requerido: 5939XXXXXXXX).' },
+          { status: 400 }
+        );
+      }
+      normalizedWhatsapp = phoneCheck.normalized;
+    }
+
     // 6. Preparar objeto Lugar para Postgres
     const newLugar: Lugar = {
       id_slug,
@@ -155,7 +169,7 @@ export async function POST(request: NextRequest) {
       es_servicio: isServiceType(sanitizedTipo),
       prioridad: verifiedEmail ? 2 : 3, // Prioridad 2 (Verificado por Google)
       origen: 'directorio_info',
-      whatsapp: whatsapp ? whatsapp.trim().replace(/[^\d+]/g, '') : undefined,
+      whatsapp: normalizedWhatsapp,
       foto_url: foto_url ? foto_url.trim() : undefined,
       estado: 'pendiente', // ¡Estado pendiente para moderación en admin!
       descripcion: desc,
