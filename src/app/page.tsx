@@ -1,13 +1,13 @@
 'use client';
 
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { Lugar } from '@/types/lugar';
 import { ZoneList } from '@/components/ZoneList';
 import { DynamicMap } from '@/components/DynamicMap';
 import { PlaceDetailModal } from '@/components/PlaceDetailModal';
 import { PlaceCard } from '@/components/PlaceCard';
 import { OwnerRelocateModal } from '@/components/OwnerRelocateModal';
-import { MobileOneHandedView } from '@/components/MobileOneHandedView';
+import { MobileBottomNav } from '@/components/MobileBottomNav';
 import {
   PROVINCIAS_ECUADOR,
   getCantonesPorProvincia,
@@ -45,6 +45,8 @@ import {
 export default function DirectoryPage() {
   const [places, setPlaces] = useState<Lugar[]>([]);
   const [loading, setLoading] = useState(true);
+  const mobileMainRef = useRef<HTMLElement>(null);
+  const mobileSearchInputRef = useRef<HTMLInputElement>(null);
 
   // Responsive device check: Mobile (< 1024px) vs Desktop PC
   const [isMobile, setIsMobile] = useState<boolean | null>(null);
@@ -492,12 +494,17 @@ export default function DirectoryPage() {
           Sin tarjeta emergente, sin carrusel ni botones flotantes
           ======================================================== */}
       {isMobile ? (
-        <main className="flex-1 w-full min-h-0 overflow-y-auto px-3 py-3 pb-10 space-y-4">
-          {/* Buscador único (16px, mínimo 44px de alto) */}
-          <div className="relative">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" size={18} />
-            <input
-              type="search"
+        <>
+          <main
+            ref={mobileMainRef}
+            className="flex-1 w-full min-h-0 overflow-y-auto px-3 py-3 pb-28 space-y-4"
+          >
+            {/* Buscador único (16px, mínimo 44px de alto) */}
+            <div className="relative">
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" size={18} />
+              <input
+                ref={mobileSearchInputRef}
+                type="search"
               placeholder="Buscar taxi, farmacia, hotel, restaurante..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -574,13 +581,44 @@ export default function DirectoryPage() {
                   onSelect={handleSelectPlace}
                   onViewOnMap={(p) => {
                     setSelectedPlace({ ...p });
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                    mobileMainRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
                   }}
                 />
               ))}
             </section>
           )}
-        </main>
+          </main>
+
+          <MobileBottomNav
+            onFocusSearch={() => {
+              mobileMainRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+              mobileSearchInputRef.current?.focus();
+            }}
+            hasSearchQuery={Boolean(searchQuery)}
+            cercaDeMi={cercaDeMi}
+            isLocating={isLocating}
+            onToggleCercaDeMi={handleToggleCercaDeMi}
+            onSelectListView={() => {
+              setSelectedPlace(null);
+              mobileMainRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onlyUbicameCc={onlyUbicameCc}
+            onToggleOnlyUbicameCc={() => setOnlyUbicameCc(!onlyUbicameCc)}
+            selectedProvincia={selectedProvincia}
+            setSelectedProvincia={setSelectedProvincia}
+            selectedCanton={selectedCanton}
+            setSelectedCanton={setSelectedCanton}
+            selectedParroquia={selectedParroquia}
+            setSelectedParroquia={setSelectedParroquia}
+            selectedComuna={selectedComuna}
+            setSelectedComuna={setSelectedComuna}
+            availableCantones={availableCantones}
+            availableParroquias={availableParroquias}
+            availableComunas={availableComunas}
+            provincias={PROVINCIAS_ECUADOR}
+            totalResults={displayedPlaces.length}
+          />
+        </>
       ) : (
         /* ========================================================
             EXPERIENCIA DESKTOP (PC): PANTALLA ANCHA Y VISTA DIVIDIDA
