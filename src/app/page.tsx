@@ -599,6 +599,7 @@ export default function DirectoryPage() {
             isLocating={isLocating}
             onToggleCercaDeMi={handleToggleCercaDeMi}
             onSelectListView={() => {
+              setModalPlace(null);
               setSelectedPlace(null);
               mobileMainRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
             }}
