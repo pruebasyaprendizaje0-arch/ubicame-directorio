@@ -77,6 +77,8 @@ export const PlaceCard: React.FC<PlaceCardProps> = ({ place, onSelect, onViewOnM
         <img
           src={coverBanner}
           alt={`Portada de ${place.nombre}`}
+          loading="lazy"
+          decoding="async"
           className="w-full h-full object-cover object-center filter brightness-[0.88] group-hover:scale-105 transition-transform duration-500"
           onError={(e) => {
             (e.currentTarget as HTMLImageElement).src =
@@ -88,33 +90,33 @@ export const PlaceCard: React.FC<PlaceCardProps> = ({ place, onSelect, onViewOnM
         {/* Badges on top of cover */}
         <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5 flex-wrap">
           {isExpired ? (
-            <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-rose-950/90 border border-rose-500/60 text-rose-300 shadow-md">
+            <span className="text-xs font-black px-2 py-0.5 rounded-full bg-rose-950/90 border border-rose-500/60 text-rose-300 shadow-md">
               {place.suspendido ? 'Suspendido' : 'Suscripción vencida'}
             </span>
           ) : isDemo ? (
-            <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-slate-900/90 border border-slate-500/60 text-slate-200 shadow-md">
+            <span className="text-xs font-black px-2 py-0.5 rounded-full bg-slate-900/90 border border-slate-500/60 text-slate-200 shadow-md">
               Demo
             </span>
           ) : isP1 ? (
-            <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 shadow-md flex items-center gap-1">
-              <Sparkles size={10} className="fill-slate-950" />
+            <span className="text-xs font-black px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 shadow-md flex items-center gap-1">
+              <Sparkles size={12} className="fill-slate-950" />
               <span>ubicame.cc</span>
             </span>
           ) : isVerified ? (
-            <span className="text-[9.5px] font-bold px-2 py-0.5 rounded-full bg-cyan-950/80 border border-cyan-500/40 text-cyan-300 shadow">
+            <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-cyan-950/80 border border-cyan-500/40 text-cyan-300 shadow">
               Verificado
             </span>
           ) : null}
 
           {place.tiene_promo && (
-            <span className="text-[9.5px] font-black px-2 py-0.5 rounded-full bg-gradient-to-r from-orange-500 to-rose-600 text-white shadow-lg flex items-center gap-1 border border-orange-300/40 animate-pulse">
-              <Flame size={10} className="fill-white" />
+            <span className="text-xs font-black px-2 py-0.5 rounded-full bg-gradient-to-r from-orange-500 to-rose-600 text-white shadow-lg flex items-center gap-1 border border-orange-300/40 animate-pulse">
+              <Flame size={12} className="fill-white" />
               <span>{place.campana_destacada?.badge || 'Promo Activa'}</span>
             </span>
           )}
 
           <span
-            className="text-[9.5px] font-bold px-2 py-0.5 rounded-full backdrop-blur-md shadow"
+            className="text-xs font-bold px-2 py-0.5 rounded-full backdrop-blur-md shadow"
             style={{
               backgroundColor: `${category.borderColor}30`,
               color: category.borderColor,
@@ -138,6 +140,8 @@ export const PlaceCard: React.FC<PlaceCardProps> = ({ place, onSelect, onViewOnM
           <img
             src={iconSrc}
             alt={place.tipo}
+            loading="lazy"
+            decoding="async"
             className="w-full h-full invert object-contain"
             onError={(e) => {
               (e.currentTarget as HTMLImageElement).src = '/icons/lugar.svg';
@@ -163,8 +167,8 @@ export const PlaceCard: React.FC<PlaceCardProps> = ({ place, onSelect, onViewOnM
               </div>
 
               {place.distancia_km !== undefined && (
-                <span className="inline-flex items-center gap-1 font-bold text-emerald-400 bg-emerald-500/10 px-1.5 py-0.2 rounded text-[11px] border border-emerald-500/30">
-                  <Navigation size={10} className="rotate-45" />
+                <span className="inline-flex items-center gap-1 font-bold text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded text-xs border border-emerald-500/30">
+                  <Navigation size={11} className="rotate-45" />
                   <span>{formatDistance(place.distancia_km)}</span>
                 </span>
               )}
@@ -178,20 +182,20 @@ export const PlaceCard: React.FC<PlaceCardProps> = ({ place, onSelect, onViewOnM
             onClick={() => onSelect && onSelect(place)}
             className="mb-3 p-2.5 rounded-xl bg-gradient-to-r from-orange-950/70 via-amber-950/50 to-slate-900 border border-orange-500/40 cursor-pointer hover:border-orange-400 transition-colors shadow-sm"
           >
-            <div className="flex items-center justify-between text-[10px] font-black uppercase text-orange-400">
+            <div className="flex items-center justify-between text-xs font-black uppercase text-orange-400">
               <span className="flex items-center gap-1">
-                <Flame size={11} className="text-orange-400 fill-orange-400" />
+                <Flame size={12} className="text-orange-400 fill-orange-400" />
                 <span>{place.campana_destacada.badge || 'Promo Activa'}</span>
               </span>
               {place.campana_destacada.dias_semana && (
                 <span className="text-slate-400 font-normal lowercase">{place.campana_destacada.dias_semana}</span>
               )}
             </div>
-            <div className="text-xs font-bold text-white mt-0.5 truncate">
+            <div className="text-sm font-bold text-white mt-0.5 truncate">
               {place.campana_destacada.titulo}
             </div>
             {place.campana_destacada.hora_inicio && (
-              <div className="text-[10px] text-amber-300 font-bold mt-0.5">
+              <div className="text-xs text-amber-300 font-bold mt-0.5">
                 ⏰ {place.campana_destacada.hora_inicio} {place.campana_destacada.hora_fin ? `- ${place.campana_destacada.hora_fin}` : ''}
               </div>
             )}
@@ -199,18 +203,18 @@ export const PlaceCard: React.FC<PlaceCardProps> = ({ place, onSelect, onViewOnM
         )}
 
         {place.descripcion && (
-          <p className="text-xs text-slate-400 line-clamp-2 mb-3 leading-relaxed">
+          <p className="text-sm sm:text-base text-slate-300 line-clamp-2 mb-3 leading-relaxed">
             {place.descripcion}
           </p>
         )}
 
         {/* Action Buttons Row */}
-        <div className="grid grid-cols-2 sm:flex sm:items-center gap-1.5 pt-2.5 border-t border-slate-800/80">
+        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 pt-2.5 border-t border-slate-800/80">
           {place.url_perfil && isExpired ? (
             <button
               type="button"
               disabled
-              className="col-span-1 sm:flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-xs font-bold bg-rose-950/50 text-rose-300/80 border border-rose-500/40 cursor-not-allowed opacity-80 truncate"
+              className="col-span-1 sm:flex-1 inline-flex items-center justify-center gap-1.5 min-h-[44px] min-w-[44px] py-2 px-3 rounded-xl text-xs font-bold bg-rose-950/50 text-rose-300/80 border border-rose-500/40 cursor-not-allowed opacity-80 truncate"
               title="Suscripción vencida o suspendida en ubicame.cc"
             >
               <span className="truncate">{place.suspendido ? 'Suspendido' : 'Vencido'}</span>
@@ -220,7 +224,7 @@ export const PlaceCard: React.FC<PlaceCardProps> = ({ place, onSelect, onViewOnM
               href={place.url_perfil}
               target="_blank"
               rel="noopener noreferrer"
-              className="col-span-1 sm:flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-xs font-black bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 active:scale-95 transition-all shadow-md shadow-amber-500/20 truncate"
+              className="col-span-1 sm:flex-1 inline-flex items-center justify-center gap-1.5 min-h-[44px] min-w-[44px] py-2 px-3 rounded-xl text-xs font-black bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 active:scale-95 transition-all shadow-md shadow-amber-500/20 truncate"
             >
               {renderActionIcon()}
               <span className="truncate">{actionConfig.label}</span>
@@ -233,21 +237,21 @@ export const PlaceCard: React.FC<PlaceCardProps> = ({ place, onSelect, onViewOnM
               href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className={`col-span-1 sm:flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-xs font-bold shadow-md active:scale-95 transition-all ${
+              className={`col-span-1 sm:flex-1 inline-flex items-center justify-center gap-1.5 min-h-[44px] min-w-[44px] py-2 px-3 rounded-xl text-xs font-bold shadow-md active:scale-95 transition-all ${
                 isDemo
                   ? 'bg-slate-700 text-slate-200 border border-slate-500/60 hover:bg-slate-600'
                   : 'bg-emerald-600 text-white shadow-emerald-950/40 hover:bg-emerald-500'
               }`}
               title={isDemo ? 'Perfil de demostración' : 'Escribir por WhatsApp'}
             >
-              <MessageCircle size={14} />
+              <MessageCircle size={15} />
               <span>{isDemo ? 'Demo' : 'WhatsApp'}</span>
             </a>
           ) : isDemo ? (
             <button
               type="button"
               disabled
-              className="col-span-1 sm:flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-[11px] font-bold bg-slate-900 text-slate-500 border border-slate-700/80 cursor-not-allowed"
+              className="col-span-1 sm:flex-1 inline-flex items-center justify-center gap-1.5 min-h-[44px] min-w-[44px] py-2 px-3 rounded-xl text-xs font-bold bg-slate-900 text-slate-500 border border-slate-700/80 cursor-not-allowed"
               title="Perfil de demostración sin WhatsApp comercial"
             >
               <span>Sin contacto (Demo)</span>
@@ -256,7 +260,7 @@ export const PlaceCard: React.FC<PlaceCardProps> = ({ place, onSelect, onViewOnM
             <button
               type="button"
               disabled
-              className="col-span-1 sm:flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-[11px] font-bold bg-slate-900 text-slate-400 border border-slate-700/80 cursor-not-allowed"
+              className="col-span-1 sm:flex-1 inline-flex items-center justify-center gap-1.5 min-h-[44px] min-w-[44px] py-2 px-3 rounded-xl text-xs font-bold bg-slate-900 text-slate-400 border border-slate-700/80 cursor-not-allowed"
               title="Número de WhatsApp no disponible o inválido"
             >
               <span>WhatsApp no disponible</span>
@@ -266,10 +270,10 @@ export const PlaceCard: React.FC<PlaceCardProps> = ({ place, onSelect, onViewOnM
           {onViewOnMap && (
             <button
               onClick={() => onViewOnMap(place)}
-              className="col-span-1 sm:flex-none inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-bold bg-slate-800 text-slate-100 border border-slate-700/80 hover:bg-cyan-500 hover:text-slate-950 hover:border-cyan-400 active:scale-95 transition-all cursor-pointer shadow-sm"
+              className="col-span-1 sm:flex-none inline-flex items-center justify-center gap-1.5 min-h-[44px] min-w-[44px] py-2 px-3 rounded-xl text-xs font-bold bg-slate-800 text-slate-100 border border-slate-700/80 hover:bg-cyan-500 hover:text-slate-950 hover:border-cyan-400 active:scale-95 transition-all cursor-pointer shadow-sm"
               title="Ubicar en el mapa interactivo"
             >
-              <MapPin size={13} />
+              <MapPin size={14} />
               <span>Mapa</span>
             </button>
           )}
@@ -278,10 +282,10 @@ export const PlaceCard: React.FC<PlaceCardProps> = ({ place, onSelect, onViewOnM
             href={googleMapsUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="col-span-1 sm:flex-none inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-bold bg-slate-800 text-cyan-300 hover:text-white hover:bg-slate-700 border border-slate-700/80 active:scale-95 transition-all shadow-sm"
+            className="col-span-1 sm:flex-none inline-flex items-center justify-center gap-1.5 min-h-[44px] min-w-[44px] py-2 px-3 rounded-xl text-xs font-bold bg-slate-800 text-cyan-300 hover:text-white hover:bg-slate-700 border border-slate-700/80 active:scale-95 transition-all shadow-sm"
             title="Cómo llegar con Google Maps"
           >
-            <Navigation size={13} />
+            <Navigation size={14} />
             <span>GPS</span>
           </a>
         </div>

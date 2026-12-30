@@ -172,12 +172,39 @@ function normalizeText(text?: string | null): string {
     .trim();
 }
 
+const CATEGORY_SEARCH_ALIASES: Record<string, string[]> = {
+  taxi: ['taxi', 'transporte', 'movilidad', 'mototaxi', 'chofer', 'carrera'],
+  farmacia: ['farmacia', 'botica', 'medicina', 'medicamentos', 'salud', 'drogueria'],
+  salud: ['salud', 'clinica', 'medico', 'doctor', 'dental', 'odontologia', 'farmacia', 'citas', 'spa', 'masaje', 'belleza'],
+  restaurante: ['restaurante', 'comida', 'gastronomia', 'menu', 'menuqr', 'almuerzo', 'mariscos', 'cevicheria', 'pizza', 'asadero', 'picanteria', 'comedor', 'cafeteria', 'cafe', 'bar'],
+  cafeteria: ['cafeteria', 'cafe', 'coffee', 'panaderia', 'pasteleria', 'desayuno', 'restaurante', 'gastronomia'],
+  bar: ['bar', 'licoreria', 'licor', 'liquors', 'coctel', 'cerveza', 'discoteca', 'lounge', 'restaurante', 'gastronomia'],
+  hotel: ['hotel', 'hostal', 'hospedaje', 'cabana', 'alojamiento', 'lodge', 'resort', 'glamping', 'habitacion', 'suites', 'reservas'],
+  tienda: ['tienda', 'minimarket', 'supermercado', 'comercio', 'bazar', 'abarrotes', 'artesanias', 'catalogo', 'retail', 'boutique', 'ropa'],
+  servicio: ['servicio', 'servicios', 'tecnico', 'reparacion', 'taller', 'mantenimiento', 'plomero', 'electricista', 'cerrajero', 'mecanico'],
+  turismo: ['playa', 'parque', 'iglesia', 'santuario', 'monumento', 'mirador', 'referencia', 'turismo', 'atraccion'],
+};
+
+function expandSearchKeywords(p: Lugar): string {
+  const iconBase = (p.icono || '').replace(/^\/icons\//, '').replace(/\.svg$/i, '').replace(/[-_]/g, ' ');
+  const base = normalizeText(`${p.tipo} ${p.vertical || ''} ${p.business_type || ''} ${iconBase} ${p.nombre}`);
+  const extra: string[] = [iconBase];
+
+  for (const [key, aliases] of Object.entries(CATEGORY_SEARCH_ALIASES)) {
+    if (base.includes(key) || aliases.some(a => base.includes(a))) {
+      extra.push(...aliases);
+    }
+  }
+  return extra.join(' ');
+}
+
   // Filtrado en memoria (aplica siempre para fallback o refinamiento)
   if (filters?.search) {
     const q = normalizeText(filters.search);
     results = results.filter(p => {
+      const categoryKeywords = expandSearchKeywords(p);
       const target = normalizeText(
-        `${p.nombre} ${p.tipo} ${p.provincia || ''} ${p.ciudad || ''} ${p.zona || ''} ${p.parroquia || ''} ${p.comuna || ''} ${p.descripcion || ''}`
+        `${p.nombre} ${p.tipo} ${p.vertical || ''} ${p.business_type || ''} ${categoryKeywords} ${p.provincia || ''} ${p.ciudad || ''} ${p.zona || ''} ${p.parroquia || ''} ${p.comuna || ''} ${p.descripcion || ''}`
       );
       return target.includes(q);
     });

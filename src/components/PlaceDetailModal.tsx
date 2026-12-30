@@ -150,6 +150,8 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
           <img
             src={coverBannerUrl}
             alt={`Banner comercial de ${activePlace.nombre}`}
+            loading="lazy"
+            decoding="async"
             className="w-full h-full object-cover object-center filter brightness-[0.88] transition-transform duration-700 group-hover:scale-105"
             onError={(e) => {
               (e.currentTarget as HTMLImageElement).src =
@@ -187,7 +189,7 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
               </span>
             ) : (
               <span
-                className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold shadow backdrop-blur-md"
+                className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold shadow backdrop-blur-md"
                 style={{
                   backgroundColor: `${category.borderColor}30`,
                   color: category.borderColor,
@@ -203,20 +205,20 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
           <button
             type="button"
             onClick={() => setIsEditBannerOpen(true)}
-            className="absolute top-3 right-12 z-30 px-2.5 py-1 sm:py-1.5 rounded-full bg-black/60 hover:bg-black/85 text-slate-200 hover:text-white border border-white/20 backdrop-blur-md text-[10.5px] font-bold flex items-center gap-1.5 shadow-lg active:scale-95 transition-all cursor-pointer"
+            className="absolute top-3 right-14 z-30 min-h-[44px] px-3 rounded-full bg-black/65 hover:bg-black/85 text-slate-200 hover:text-white border border-white/20 backdrop-blur-md text-xs font-bold flex items-center gap-1.5 shadow-lg active:scale-95 transition-all cursor-pointer"
             title="Personalizar imagen de portada / banner comercial"
           >
-            <Camera size={12} className="text-cyan-400" />
+            <Camera size={14} className="text-cyan-400" />
             <span>{activePlace.foto_url ? 'Cambiar Portada' : 'Poner Portada'}</span>
           </button>
 
           {/* Botón Cerrar Flotante */}
           <button
             onClick={onClose}
-            className="absolute top-3 right-3 z-30 w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-black/60 hover:bg-black/80 text-white/90 hover:text-white flex items-center justify-center border border-white/20 backdrop-blur-md transition-all cursor-pointer shadow-lg active:scale-90"
+            className="absolute top-3 right-2.5 z-30 w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-black/65 hover:bg-black/85 text-white/90 hover:text-white flex items-center justify-center border border-white/20 backdrop-blur-md transition-all cursor-pointer shadow-lg active:scale-90"
             aria-label="Cerrar modal"
           >
-            <X size={18} />
+            <X size={20} />
           </button>
 
           {/* Avatar / Icono Flotante Superpuesto en el borde inferior */}
@@ -233,6 +235,8 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
               <img
                 src={iconSrc}
                 alt={place.tipo}
+                loading="lazy"
+                decoding="async"
                 className="w-full h-full invert object-contain"
                 onError={(e) => {
                   (e.currentTarget as HTMLImageElement).src = '/icons/lugar.svg';
@@ -262,7 +266,7 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
               </div>
 
               {place.distancia_km !== undefined && (
-                <span className="inline-block shrink-0 font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded text-[11px] border border-emerald-500/30">
+                <span className="inline-block shrink-0 font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded text-xs border border-emerald-500/30">
                   {formatDistance(place.distancia_km)}
                 </span>
               )}
@@ -271,7 +275,7 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
             {/* Etiquetas de Rubro / Tipo */}
             <div className="flex flex-wrap items-center gap-1.5 mt-2.5">
               <span
-                className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider"
+                className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold uppercase tracking-wider"
                 style={{
                   color: category.borderColor,
                   backgroundColor: `${category.borderColor}15`,
@@ -280,17 +284,17 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
               >
                 {category.name}
               </span>
-              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-mono text-slate-400 bg-slate-800/80 border border-slate-700/60">
+              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-mono text-slate-400 bg-slate-800/80 border border-slate-700/60">
                 {place.tipo}
               </span>
               {place.es_servicio && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-500/15 border border-emerald-500/40 text-emerald-300">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-bold bg-emerald-500/15 border border-emerald-500/40 text-emerald-300">
                   <Wrench size={11} />
                   <span>Servicio Activo</span>
                 </span>
               )}
               {place.es_referencia && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-purple-500/15 border border-purple-500/40 text-purple-300">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-bold bg-purple-500/15 border border-purple-500/40 text-purple-300">
                   <Landmark size={11} />
                   <span>Punto Clave</span>
                 </span>
@@ -313,7 +317,7 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
                   <Flame size={14} className="fill-orange-400 text-orange-400" />
                   <span>Promociones & Eventos ({activePlace.campanas.length})</span>
                 </div>
-                <span className="text-[10px] text-slate-400">Oficial en ubicame.cc</span>
+                <span className="text-xs text-slate-400">Oficial en ubicame.cc</span>
               </div>
 
               {activePlace.campanas.map((c) => {
@@ -334,19 +338,19 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
                     {/* Fila superior de insignias */}
                     <div className="flex items-center justify-between gap-2 mb-2.5 flex-wrap">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-black uppercase tracking-wider bg-rose-500/20 border border-rose-500/40 text-rose-300">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-black uppercase tracking-wider bg-rose-500/20 border border-rose-500/40 text-rose-300">
                           <span className="w-1.5 h-1.5 rounded-full bg-rose-400 animate-pulse" />
                           {c.badge || (c.tipo === 'EVENT' ? 'Evento Especial' : 'Promoción')}
                         </span>
                         {c.dias_semana && (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-semibold text-slate-300 bg-slate-800/80 border border-slate-700">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold text-slate-300 bg-slate-800/80 border border-slate-700">
                             {c.dias_semana}
                           </span>
                         )}
                       </div>
 
                       {remaining && (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-300 bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/25">
+                        <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-300 bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/25">
                           <Clock size={11} className="shrink-0" />
                           <span>{remaining}</span>
                         </span>
@@ -410,6 +414,8 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
                           <img
                             src={c.imagen_url}
                             alt={c.titulo}
+                            loading="lazy"
+                            decoding="async"
                             className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
                             onError={(e) => {
                               (e.currentTarget as HTMLImageElement).style.display = 'none';
@@ -427,19 +433,19 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
           {/* Desglose Territorial 4 Niveles */}
           <div className="grid grid-cols-2 gap-2 p-3 rounded-2xl bg-slate-900/60 border border-slate-800 text-xs">
             <div>
-              <span className="text-slate-400 text-[10px] uppercase font-bold tracking-wider">Provincia</span>
+              <span className="text-slate-400 text-xs uppercase font-bold tracking-wider">Provincia</span>
               <div className="font-semibold text-white mt-0.5">{place.provincia}</div>
             </div>
             <div>
-              <span className="text-slate-400 text-[10px] uppercase font-bold tracking-wider">Cantón</span>
+              <span className="text-slate-400 text-xs uppercase font-bold tracking-wider">Cantón</span>
               <div className="font-semibold text-white mt-0.5">{place.ciudad}</div>
             </div>
             <div>
-              <span className="text-slate-400 text-[10px] uppercase font-bold tracking-wider">Parroquia</span>
+              <span className="text-slate-400 text-xs uppercase font-bold tracking-wider">Parroquia</span>
               <div className="font-semibold text-white mt-0.5">{place.parroquia || 'Manglaralto'}</div>
             </div>
             <div>
-              <span className="text-slate-400 text-[10px] uppercase font-bold tracking-wider">Comuna / Sector</span>
+              <span className="text-slate-400 text-xs uppercase font-bold tracking-wider">Comuna / Sector</span>
               <div className="font-semibold text-white mt-0.5">{place.comuna || place.zona}</div>
             </div>
           </div>
@@ -552,7 +558,7 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
 
           {/* Sección Reubicar Icono y Banner Protegida */}
           <div className="mt-4 pt-3.5 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-xs">
-            <div className="flex items-center gap-1 text-slate-400 text-[11px]">
+            <div className="flex items-center gap-1 text-slate-400 text-xs">
               <span>¿Datos o portada desactualizados?</span>
             </div>
             <div className="flex items-center gap-2 flex-wrap">
