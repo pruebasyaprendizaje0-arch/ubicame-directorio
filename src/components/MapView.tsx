@@ -142,7 +142,7 @@ function createCustomMarkerIcon(
     <div style="position: relative; width: ${size}px; height: ${size}px; display: flex; align-items: center; justify-content: center;">
       ${pulseRingHtml}
       <div style="${containerStyle}">
-        <img src="${iconSrc}" style="width: ${iconImgSize}px; height: ${iconImgSize}px; filter: invert(1); object-fit: contain;" alt="${lugar.tipo}" onerror="this.src='/icons/lugar.svg'" />
+        <img src="${iconSrc}" loading="lazy" decoding="async" style="width: ${iconImgSize}px; height: ${iconImgSize}px; filter: invert(1); object-fit: contain;" alt="${lugar.tipo}" onerror="this.src='/icons/lugar.svg'" />
         ${promoBadge}
         ${starBadge}
       </div>
@@ -343,6 +343,8 @@ const PlaceMarker: React.FC<PlaceMarkerProps> = ({
               <img
                 src={iconSrc}
                 alt={place.tipo}
+                loading="lazy"
+                decoding="async"
                 className="w-5 h-5 invert object-contain"
                 onError={(e) => {
                   (e.currentTarget as HTMLImageElement).src = '/icons/lugar.svg';
@@ -489,7 +491,7 @@ export const MapView: React.FC<MapViewProps> = ({
   const hasSelection = Boolean(selectedPlace);
 
   return (
-    <div className="w-full h-full min-h-[480px] rounded-2xl overflow-hidden border border-slate-700/60 shadow-2xl relative">
+    <div className="w-full h-full min-h-[260px] lg:min-h-[480px] rounded-2xl overflow-hidden border border-slate-700/60 shadow-2xl relative">
       {/* Floating Category Legend & Active Spotlight Badge */}
       {!hideFloatingControls && (
         <div className="absolute top-3 right-3 z-[400] flex flex-col items-end gap-1.5 pointer-events-auto">

@@ -5,6 +5,7 @@ import { Lugar } from '@/types/lugar';
 import { ZoneList } from '@/components/ZoneList';
 import { DynamicMap } from '@/components/DynamicMap';
 import { PlaceDetailModal } from '@/components/PlaceDetailModal';
+import { PlaceCard } from '@/components/PlaceCard';
 import { OwnerRelocateModal } from '@/components/OwnerRelocateModal';
 import { MobileOneHandedView } from '@/components/MobileOneHandedView';
 import {
@@ -396,14 +397,14 @@ export default function DirectoryPage() {
             </div>
             <div>
               <div className="flex items-center gap-1.5">
-                <h1 className="text-sm sm:text-base font-black tracking-tight text-white leading-none">
+                <h1 className="text-base font-black tracking-tight text-white leading-none">
                   ubicame<span className="text-cyan-400">.info</span>
                 </h1>
-                <span className="text-[9px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded bg-cyan-950 border border-cyan-800 text-cyan-300">
+                <span className="text-xs font-bold px-1.5 py-0.5 rounded bg-cyan-950 border border-cyan-800 text-cyan-300">
                   DIRECTORIO
                 </span>
               </div>
-              <p className="text-[10px] sm:text-[11px] text-slate-400 mt-0.5 hidden sm:block">
+              <p className="text-xs text-slate-400 mt-0.5 hidden sm:block">
                 Ecuador • 24 Provincias • Negocios & Puntos Clave
               </p>
             </div>
@@ -453,20 +454,21 @@ export default function DirectoryPage() {
           <div className="flex items-center gap-1.5 sm:gap-2">
             <a
               href="/agregar"
-              className="inline-flex items-center gap-1.5 text-xs font-black px-2.5 sm:px-3 py-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 shadow-md shadow-emerald-500/20 hover:brightness-110 active:scale-95 transition-all shrink-0"
+              className="inline-flex items-center justify-center gap-1.5 min-h-[44px] text-xs font-black px-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 shadow-md shadow-emerald-500/20 hover:brightness-110 active:scale-95 transition-all shrink-0"
               title="Registrar mi negocio en 15 segundos"
             >
-              <Plus size={13} className="stroke-[3]" />
+              <Plus size={14} className="stroke-[3]" />
               <span className="hidden sm:inline">Agregar Negocio</span>
               <span className="sm:hidden font-bold">+ Negocio</span>
             </a>
 
             <a
               href="/admin/lugares"
-              className="inline-flex items-center gap-1 text-[11px] sm:text-xs font-semibold px-2 sm:px-2.5 py-1.5 rounded-xl bg-purple-500/10 border border-purple-500/30 text-purple-300 hover:bg-purple-500/20 transition-colors shrink-0"
+              className="inline-flex items-center justify-center gap-1 min-h-[44px] min-w-[44px] text-xs font-semibold px-2.5 rounded-xl bg-purple-500/10 border border-purple-500/30 text-purple-300 hover:bg-purple-500/20 transition-colors shrink-0"
               title="Panel Super Administrador"
+              aria-label="Panel Super Administrador"
             >
-              <Shield size={12} />
+              <Shield size={16} />
               <span className="hidden sm:inline">Admin</span>
             </a>
 
@@ -474,7 +476,7 @@ export default function DirectoryPage() {
               href="https://ubicame.cc"
               target="_blank"
               rel="noopener noreferrer"
-              className="hidden sm:inline-flex items-center gap-1.5 text-xs font-bold px-2.5 sm:px-3 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 hover:bg-amber-500/20 transition-colors shadow-sm shrink-0"
+              className="hidden sm:inline-flex items-center justify-center gap-1.5 min-h-[44px] text-xs font-bold px-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 hover:bg-amber-500/20 transition-colors shadow-sm shrink-0"
               title="Ir a ubicame.cc para ver cartas digitales y menús"
             >
               <span>ubicame.cc</span>
@@ -485,13 +487,40 @@ export default function DirectoryPage() {
       </header>
 
       {/* ========================================================
-          EXPERIENCIA MÓVIL (OPCIÓN 1: GOOGLE MAPS / AIRBNB)
-          Manejo con una sola mano: Mapa inmersivo + Carrusel swipe horizontal + Dock al pulgar
+          EXPERIENCIA MÓVIL (OPCIÓN 1A): UNA SOLA ENTRADA LIMPIA
+          Buscador + Mapa interactivo arriba + Lista vertical debajo
+          Sin tarjeta emergente, sin carrusel ni botones flotantes
           ======================================================== */}
       {isMobile ? (
-        <div className="relative flex-1 w-full min-h-0 overflow-hidden">
-          {/* 1. Mapa interactivo completo de fondo */}
-          <div className="absolute inset-0 z-0">
+        <main className="flex-1 w-full min-h-0 overflow-y-auto px-3 py-3 pb-10 space-y-4">
+          {/* Buscador único (16px, mínimo 44px de alto) */}
+          <div className="relative">
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" size={18} />
+            <input
+              type="search"
+              placeholder="Buscar taxi, farmacia, hotel, restaurante..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full min-h-[44px] bg-slate-900 border border-slate-700 rounded-xl py-2.5 pl-11 pr-12 text-base text-white placeholder-slate-400 focus:outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/30"
+              aria-label="Buscar negocios y lugares"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                className="absolute right-0 top-0 min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-300 hover:text-white cursor-pointer"
+                aria-label="Limpiar búsqueda"
+              >
+                <X size={18} />
+              </button>
+            )}
+          </div>
+
+          {/* Mapa interactivo (sin tarjetas emergentes ni botones flotantes) */}
+          <section
+            aria-label="Mapa de lugares"
+            className="w-full h-[42vh] min-h-[260px] max-h-[380px] rounded-2xl overflow-hidden border border-slate-800 shadow-lg bg-slate-900"
+          >
             <DynamicMap
               lugares={displayedPlaces}
               selectedPlace={selectedPlace}
@@ -503,55 +532,55 @@ export default function DirectoryPage() {
               targetLocation={targetLocation}
               hideFloatingControls={true}
             />
+          </section>
+
+          {/* Encabezado simple de resultados */}
+          <div className="flex items-center justify-between gap-2 px-1">
+            <h2 className="text-base font-black text-white">
+              {loading
+                ? 'Cargando lugares...'
+                : `${displayedPlaces.length} ${displayedPlaces.length === 1 ? 'lugar' : 'lugares'}`}
+            </h2>
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={clearAllFilters}
+                className="min-h-[44px] px-3 rounded-xl text-xs font-bold text-cyan-300 border border-cyan-500/40 hover:bg-cyan-950/50 cursor-pointer"
+              >
+                Ver todos
+              </button>
+            )}
           </div>
 
-          {/* 2. Experiencia Móvil al alcance del pulgar (Carrusel horizontal + Dock inferior) */}
-          <MobileOneHandedView
-            places={displayedPlaces}
-            allPlaces={places}
-            tipoLugarFilter={tipoLugarFilter}
-            setTipoLugarFilter={setTipoLugarFilter}
-            selectedPlace={selectedPlace}
-            onSelectPlace={(place) => {
-              setSelectedPlace({ ...place });
-            }}
-            onOpenDetail={handleSelectPlace}
-            onViewOnMap={handleViewOnMap}
-            onClearSelectedPlace={() => setSelectedPlace(null)}
-            searchQuery={searchQuery}
-            setSearchQuery={setSearchQuery}
-            cercaDeMi={cercaDeMi}
-            isLocating={isLocating}
-            onToggleCercaDeMi={handleToggleCercaDeMi}
-            userLocation={userLocation}
-            selectedProvincia={selectedProvincia}
-            setSelectedProvincia={setSelectedProvincia}
-            selectedCanton={selectedCanton}
-            setSelectedCanton={setSelectedCanton}
-            selectedParroquia={selectedParroquia}
-            setSelectedParroquia={setSelectedParroquia}
-            selectedComuna={selectedComuna}
-            setSelectedComuna={setSelectedComuna}
-            availableCantones={availableCantones}
-            availableParroquias={availableParroquias}
-            availableComunas={availableComunas}
-            provincias={PROVINCIAS_ECUADOR}
-            onlyUbicameCc={onlyUbicameCc}
-            setOnlyUbicameCc={setOnlyUbicameCc}
-            soloPromos={soloPromos}
-            setSoloPromos={setSoloPromos}
-            totalPromos={totalPromos}
-            clearAllFilters={clearAllFilters}
-            hasActiveFilters={hasActiveFilters}
-            totalClients={totalClients}
-            activeLocality={activeLocality}
-            onSelectLocality={handleSelectLocality}
-            nearestTown={nearestTown}
-            realLocalities={realLocalities}
-            gpsNotification={gpsNotification}
-            onClearGpsNotification={() => setGpsNotification(null)}
-          />
-        </div>
+          {/* Lista vertical debajo del mapa */}
+          {loading ? (
+            <div className="py-12 text-center">
+              <Loader2 className="w-8 h-8 text-cyan-400 animate-spin mx-auto mb-3" />
+              <p className="text-base text-slate-300 font-medium">Cargando directorio...</p>
+            </div>
+          ) : displayedPlaces.length === 0 ? (
+            <div className="p-6 rounded-2xl bg-slate-900/80 border border-slate-800 text-center space-y-2">
+              <p className="text-base font-bold text-white">Sin resultados</p>
+              <p className="text-xs text-slate-400">
+                Prueba con otra palabra como taxi, farmacia, restaurante u hospedaje.
+              </p>
+            </div>
+          ) : (
+            <section aria-label="Lista de negocios y lugares" className="space-y-4">
+              {displayedPlaces.map((place) => (
+                <PlaceCard
+                  key={place.id_slug}
+                  place={place}
+                  onSelect={handleSelectPlace}
+                  onViewOnMap={(p) => {
+                    setSelectedPlace({ ...p });
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                />
+              ))}
+            </section>
+          )}
+        </main>
       ) : (
         /* ========================================================
             EXPERIENCIA DESKTOP (PC): PANTALLA ANCHA Y VISTA DIVIDIDA
@@ -646,7 +675,7 @@ export default function DirectoryPage() {
             <div className="p-2 px-3.5 rounded-xl bg-cyan-950/40 border border-cyan-500/30 text-xs text-cyan-300 flex items-center justify-between gap-2 animate-fade-in">
               <div className="flex items-center gap-2 truncate">
                 <MapPin size={13} className="text-cyan-400 shrink-0" />
-                <span className="text-slate-400 text-[11px]">Zona territorial activa:</span>
+                <span className="text-slate-400 text-xs">Zona territorial activa:</span>
                 <span className="font-bold text-white truncate">
                   {[selectedComuna, selectedParroquia, selectedCanton, selectedProvincia].filter(Boolean).join(' › ')}
                 </span>
@@ -704,7 +733,7 @@ export default function DirectoryPage() {
                 {hasActiveFilters && (
                   <button
                     onClick={clearAllFilters}
-                    className="text-[11px] text-rose-400 hover:text-rose-300 font-bold transition-colors cursor-pointer"
+                    className="text-xs text-rose-400 hover:text-rose-300 font-bold transition-colors cursor-pointer"
                   >
                     Restablecer filtros
                   </button>
@@ -714,7 +743,7 @@ export default function DirectoryPage() {
               <div className="grid grid-cols-4 gap-3">
                 {/* 1. Provincia */}
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-300 mb-1 flex items-center gap-1">
+                  <label className="block text-xs font-bold text-slate-300 mb-1 flex items-center gap-1">
                     <Landmark size={11} className="text-indigo-400 flex-shrink-0" />
                     <span>1. Provincia</span>
                   </label>
@@ -740,7 +769,7 @@ export default function DirectoryPage() {
 
                 {/* 2. Cantón */}
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-300 mb-1 flex items-center gap-1">
+                  <label className="block text-xs font-bold text-slate-300 mb-1 flex items-center gap-1">
                     <Building size={11} className="text-cyan-400 flex-shrink-0" />
                     <span>2. Cantón</span>
                   </label>
@@ -765,7 +794,7 @@ export default function DirectoryPage() {
 
                 {/* 3. Parroquia */}
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-300 mb-1 flex items-center gap-1">
+                  <label className="block text-xs font-bold text-slate-300 mb-1 flex items-center gap-1">
                     <MapPin size={11} className="text-purple-400 flex-shrink-0" />
                     <span>3. Parroquia</span>
                   </label>
@@ -789,7 +818,7 @@ export default function DirectoryPage() {
 
                 {/* 4. Comuna o Localidad */}
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-300 mb-1 flex items-center gap-1">
+                  <label className="block text-xs font-bold text-slate-300 mb-1 flex items-center gap-1">
                     <Home size={11} className="text-emerald-400 flex-shrink-0" />
                     <span>4. Comuna / Zona</span>
                   </label>
@@ -847,7 +876,7 @@ export default function DirectoryPage() {
               <Flame size={12} className={soloPromos ? 'fill-slate-950 text-slate-950' : 'fill-orange-400 text-orange-400'} />
               <span>Promos & Eventos</span>
               {(totalPromos > 0 || soloPromos) && (
-                <span className={`text-[11px] px-1.5 py-0.2 rounded-full font-bold ${soloPromos ? 'bg-slate-950 text-orange-400' : 'bg-orange-500/20 text-orange-300'}`}>
+                <span className={`text-xs px-1.5 py-0.2 rounded-full font-bold ${soloPromos ? 'bg-slate-950 text-orange-400' : 'bg-orange-500/20 text-orange-300'}`}>
                   {soloPromos ? places.length : totalPromos}
                 </span>
               )}
@@ -864,7 +893,7 @@ export default function DirectoryPage() {
             >
               <Store size={12} />
               <span>Negocios</span>
-              <span className="text-[11px] opacity-80">
+              <span className="text-xs opacity-80">
                 ({places.filter((p) => !p.es_referencia).length})
               </span>
             </button>
@@ -880,7 +909,7 @@ export default function DirectoryPage() {
             >
               <Landmark size={12} />
               <span>Puntos de Interés</span>
-              <span className="text-[11px] opacity-80">
+              <span className="text-xs opacity-80">
                 ({places.filter((p) => p.es_referencia).length})
               </span>
             </button>
@@ -916,7 +945,7 @@ export default function DirectoryPage() {
               )}
             </div>
 
-            <div className="text-slate-500 text-[11px]">
+            <div className="text-slate-500 text-xs">
               {viewMode === 'split' ? 'Vista PC Dividida' : viewMode === 'list' ? 'Vista Lista' : 'Vista Mapa'}
             </div>
           </div>
