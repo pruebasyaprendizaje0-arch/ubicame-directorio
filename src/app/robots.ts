@@ -5,7 +5,8 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: '*',
       allow: '/',
-      disallow: ['/admin/', '/api/'],
+      disallow: ['/admin/', '/mi-negocio', '/api/'],
     },
+    sitemap: 'https://ubicame.info/sitemap.xml',
   };
 }
